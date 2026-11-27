@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MeshTool",
+  "version": "1.0.0",
+  "identifier": "nl.mrtee.meshtool",
+  "build": {
+    "frontendDist": "../app-dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "MeshTool",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1000,
+        "minHeight": 640,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "public.app-category.graphics-design",
+    "shortDescription": "Mesh-editor voor 3D-printen",
+    "copyright": "© 2026 MrTee",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "stl"
+        ],
+        "name": "STL-model",
+        "description": "3D-model (STL)",
+        "role": "Editor",
+        "mimeType": "model/stl",
+        "rank": "Owner"
+      },
+      {
+        "ext": [
+          "obj"
+        ],
+        "name": "OBJ-model",
+        "description": "3D-model (OBJ)",
+        "role": "Editor",
+        "mimeType": "model/obj",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "3mf"
+        ],
+        "name": "3MF-model",
+        "description": "3D-model (3MF)",
+        "role": "Editor",
+        "mimeType": "model/3mf",
+        "rank": "Alternate"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    }
+  }
+}

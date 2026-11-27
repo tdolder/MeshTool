@@ -1,0 +1,21 @@
+{
+  "name": "meshtool",
+  "version": "1.0.0",
+  "description": "Mesh-editor voor 3D-printen",
+  "scripts": {
+    "build": "node build.mjs",
+    "tauri": "tauri"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0",
+    "three-bvh-csg": "^0.0.19",
+    "three-mesh-bvh": "^0.10.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6"
+  }
+}

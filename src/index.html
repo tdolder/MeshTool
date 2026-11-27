@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="nl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshTool</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9.5v13L16 30 3 22.5v-13z' fill='%234f8cff'/%3E%3Cpath d='M16 2v28M3 9.5l13 7.5 13-7.5' stroke='%23fff' stroke-width='2' fill='none' opacity='.7'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#14161b; --panel:#1b1e25; --panel2:#22262f; --line:#2d323d; --text:#e6e9ef; --muted:#8e97a8;
+  --accent:#4f8cff; --accent2:#3a6fd8; --good:#3ecf8e; --bad:#ff5d5d; --warn:#f5b545; --cut:#ff8a3d;
+  --viewport:#1d2026; --radius:9px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#eef0f4; --panel:#ffffff; --panel2:#f3f5f8; --line:#dde1e8; --text:#1d2129; --muted:#6a7383; --viewport:#e4e7ec;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-size:13px;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover:not(:disabled){border-color:#4a5262;background:color-mix(in srgb,var(--panel2) 80%,var(--accent) 20%)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--accent2)}
+button.active{background:color-mix(in srgb,var(--accent) 28%,var(--panel2));border-color:var(--accent)}
+input[type=number],input[type=text],select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:100%;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+label{display:flex;align-items:center;gap:7px;cursor:pointer}
+
+#app{display:grid;grid-template-rows:48px 1fr 28px;grid-template-columns:76px 292px 1fr;height:100vh}
+header{grid-column:1/4;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);-webkit-app-region:drag}
+header button{-webkit-app-region:no-drag}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.2px;margin-right:14px}
+.brand small{font-weight:500;color:var(--muted);font-size:11px;margin-left:2px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.spacer{flex:1}
+.ico{width:16px;height:16px;vertical-align:-3px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menuwrap{position:relative}
+.menu{position:absolute;top:36px;left:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px;display:none;z-index:50;min-width:220px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.menu.show{display:block}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px}
+.menu button:hover{background:var(--panel2)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+nav#tools{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:8px 6px;overflow-y:auto}
+nav#tools button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:10.5px;border:1px solid transparent;background:none;color:var(--muted)}
+nav#tools button .ico{width:22px;height:22px}
+nav#tools button.active{color:var(--text);background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+nav#tools button:hover{color:var(--text)}
+
+aside#panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:14px}
+.tool{display:none}
+.tool.show{display:block}
+.tool h2{font-size:15px;margin:0 0 4px}
+.tool .sub{color:var(--muted);margin:0 0 14px;line-height:1.45}
+.group{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:11px;margin-bottom:11px}
+.group h3{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 9px;font-weight:600}
+.row{display:flex;gap:6px;margin-bottom:7px;align-items:center}
+.row:last-child{margin-bottom:0}
+.row > button{flex:1;padding:6px 4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid3{display:grid;grid-template-columns:18px 1fr 1fr 1fr;gap:5px;align-items:center;margin-bottom:6px}
+.grid3 span{color:var(--muted);font-size:11px}
+.axis-x{color:#ff6b6b!important}.axis-y{color:#5adc78!important}.axis-z{color:#5a8cff!important}
+.full{width:100%}
+.hint{color:var(--muted);font-size:12px;line-height:1.45;margin:8px 0 0}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.kv span{color:var(--muted)}
+.kv input{width:90px}
+.selbox{font-size:12px;color:var(--muted);margin-bottom:12px}
+.selbox b.selname{color:var(--text)}
+
+#objList{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+#objList li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+#objList li:last-child{border-bottom:0}
+#objList li:hover{background:var(--panel2)}
+#objList li.sel{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+#objList li.empty{color:var(--muted);cursor:default;line-height:1.45}
+#objList .sw{width:10px;height:10px;border-radius:3px;flex:none}
+#objList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#objList .tc{color:var(--muted);font-size:11px}
+#objList input.rename{flex:1;padding:2px 5px}
+#objList .eye{border:0;background:none;padding:0 2px;color:var(--muted)}
+
+#anaOut table{width:100%;border-collapse:collapse;margin-top:10px}
+#anaOut td{padding:5px 0;border-bottom:1px solid var(--line)}
+#anaOut td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#anaOut tr.bad td:last-child{color:var(--bad);font-weight:600}
+#anaOut tr.good td:last-child{color:var(--good)}
+#anaOut tr.warn td:last-child{color:var(--warn)}
+.badge{padding:8px 10px;border-radius:7px;font-weight:600}
+.badge.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+
+main#viewport{position:relative;overflow:hidden;background:var(--viewport)}
+main#viewport canvas{display:block;width:100%;height:100%;touch-action:none}
+main#viewport.sculpting canvas,main#viewport.picking canvas{cursor:crosshair}
+main#viewport.drag::after{content:"Laat los om te openen";position:absolute;inset:14px;border:2px dashed var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;background:color-mix(in srgb,var(--accent) 10%,transparent);pointer-events:none}
+#viewbar{position:absolute;top:12px;right:12px;display:flex;gap:4px;background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);border-radius:9px;padding:4px;backdrop-filter:blur(8px)}
+#viewbar button{border:0;background:none;padding:5px 9px;font-size:12px}
+#viewbar button:hover{background:var(--panel2)}
+#empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+#empty.show{display:flex}
+#empty .card{pointer-events:auto;text-align:center;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:16px;padding:28px 34px;max-width:380px;backdrop-filter:blur(8px)}
+#empty h1{font-size:20px;margin:10px 0 6px}
+#empty p{color:var(--muted);line-height:1.5;margin:0 0 16px}
+
+footer#status{grid-column:1/4;display:flex;gap:18px;align-items:center;padding:0 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+footer#status b{color:var(--text);font-weight:600}
+
+#toasts{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:100;pointer-events:none}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .35s,transform .35s;max-width:520px}
+.toast.ok{border-left-color:var(--good)}.toast.warn{border-left-color:var(--warn)}.toast.error{border-left-color:var(--bad)}
+.toast.out{opacity:0;transform:translateY(8px)}
+#busy{position:fixed;inset:0;background:rgba(10,12,16,.45);display:none;align-items:center;justify-content:center;z-index:90}
+#busy.show{display:flex}
+#busy .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 22px;display:flex;gap:12px;align-items:center}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#help{position:fixed;inset:0;background:rgba(10,12,16,.55);display:none;align-items:center;justify-content:center;z-index:95}
+#help.show{display:flex}
+#help .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;width:min(560px,92vw);max-height:86vh;overflow:auto}
+#help h2{margin:0 0 12px}
+#help table{width:100%;border-collapse:collapse}
+#help td{padding:5px 0;border-bottom:1px solid var(--line)}
+#help td:first-child{width:45%}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-family:inherit;font-size:12px}
+.lockbtn{padding:4px 9px;font-size:12px}.lockbtn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--panel2))}
+.brushes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.brushes button{padding:9px 6px}
+.radios{display:flex;flex-direction:column;gap:7px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-obj" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></symbol>
+  <symbol id="i-ana" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></symbol>
+  <symbol id="i-rep" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.6-.6-.6-2.6z"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-bool" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></symbol>
+  <symbol id="i-hol" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></symbol>
+  <symbol id="i-sc" viewBox="0 0 24 24"><path d="M18 2a2.8 2.8 0 0 1 4 4L9 19l-5 1 1-5z"/><path d="M15 5l4 4"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6V4h16v2M12 4v16M9 20h6"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+</svg>
+<div id="app">
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 32 32"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13z" fill="#4f8cff"/><path d="M16 2v28M3 9.5l13 7.5 13-7.5" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></svg>
+      MeshTool <small>mesh-editor</small>
+    </div>
+    <button id="btnOpen" title="Openen (⌘O)"><svg class="ico"><use href="#i-open"/></svg> Openen</button>
+    <input type="file" id="fileInput" accept=".stl,.obj,.3mf" multiple hidden>
+    <div class="menuwrap">
+      <button id="btnExport" title="Exporteren (⌘S)"><svg class="ico"><use href="#i-save"/></svg> Exporteren ▾</button>
+      <div class="menu" id="exportMenu">
+        <button id="exSTLsel">STL – geselecteerd object</button>
+        <button id="exSTLall">STL – alle zichtbare objecten</button>
+        <hr>
+        <button id="exOBJsel">OBJ – geselecteerd object</button>
+        <button id="exOBJall">OBJ – alle zichtbare objecten</button>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button id="btnUndo" title="Ongedaan maken (⌘Z)"><svg class="ico"><use href="#i-undo"/></svg></button>
+    <button id="btnRedo" title="Opnieuw (⇧⌘Z)"><svg class="ico"><use href="#i-redo"/></svg></button>
+    <div class="spacer"></div>
+    <button id="btnHelp" title="Sneltoetsen (?)">Sneltoetsen</button>
+  </header>
+
+  <nav id="tools">
+    <button data-tool="objects"><svg class="ico"><use href="#i-obj"/></svg>Objecten</button>
+    <button data-tool="transform"><svg class="ico"><use href="#i-move"/></svg>Plaatsen</button>
+    <button data-tool="analyze"><svg class="ico"><use href="#i-ana"/></svg>Analyse</button>
+    <button data-tool="repair"><svg class="ico"><use href="#i-rep"/></svg>Repareren</button>
+    <button data-tool="cut"><svg class="ico"><use href="#i-cut"/></svg>Knippen</button>
+    <button data-tool="boolean"><svg class="ico"><use href="#i-bool"/></svg>Booleans</button>
+    <button data-tool="hollow"><svg class="ico"><use href="#i-hol"/></svg>Hol maken</button>
+    <button data-tool="text"><svg class="ico"><use href="#i-text"/></svg>Tekst</button>
+    <button data-tool="sculpt"><svg class="ico"><use href="#i-sc"/></svg>Sculpten</button>
+    <button data-tool="view"><svg class="ico"><use href="#i-view"/></svg>Weergave</button>
+  </nav>
+
+  <aside id="panel">
+    <!-- OBJECTEN -->
+    <section class="tool" data-tool="objects">
+      <h2>Objecten</h2>
+      <p class="sub">Klik om te selecteren, dubbelklik om de naam te wijzigen.</p>
+      <ul id="objList"></ul>
+      <div class="group">
+        <div class="row"><button id="objDup" class="needsel">Dupliceren</button><button id="objDel" class="needsel">Verwijderen</button></div>
+        <div class="row"><button id="objSplit" class="needsel" title="Scheiden in losse delen">Scheiden</button><button id="objCombine" title="Alle zichtbare objecten samenvoegen tot één">Combineren</button></div>
+      </div>
+      <div class="group">
+        <h3>Basisvorm toevoegen</h3>
+        <div class="kv"><span>Grootte (mm)</span><input type="number" id="primSize" value="20" min="0.1" step="1"></div>
+        <div class="row"><button data-prim="box">Kubus</button><button data-prim="cyl">Cilinder</button></div>
+        <div class="row"><button data-prim="sphere">Bol</button><button data-prim="cone">Kegel</button></div>
+        <p class="hint">Handig als gereedschap voor booleans, bijvoorbeeld om een gat te boren.</p>
+      </div>
+    </section>
+
+    <!-- TRANSFORMEREN -->
+    <section class="tool" data-tool="transform">
+      <h2>Plaatsen</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <div class="row"><button data-tmode="translate">Verplaatsen <kbd>W</kbd></button></div>
+        <div class="row"><button data-tmode="rotate">Draaien <kbd>E</kbd></button><button data-tmode="scale">Schalen <kbd>R</kbd></button></div>
+      </div>
+      <div class="group">
+        <h3>Positie (mm)</h3>
+        <div class="grid3"><span></span><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
+        <div class="grid3"><span></span><input class="tf" type="number" id="tPosX" step="1"><input class="tf" type="number" id="tPosY" step="1"><input class="tf" type="number" id="tPosZ" step="1"></div>
+        <h3 style="margin-top:12px">Rotatie (°)</h3>
+        <div class="grid3"><span></span><input class="tf" type="number" id="tRotX" step="5"><input class="tf" type="number" id="tRotY" step="5"><input class="tf" type="number" id="tRotZ" step="5"></div>
+      </div>
+      <div class="group">
+        <div class="kv" style="margin-bottom:9px"><h3 style="margin:0">Grootte en schaal</h3>
+          <button id="tLockBtn" class="lockbtn on" title="Verhouding vast: alle assen schalen samen">🔒 Gelijk</button><input type="checkbox" id="tLock" checked hidden></div>
+        <div class="grid3"><span></span><span class="axis-x">X</span><span class="axis-y">Y</span><span class="axis-z">Z</span></div>
+        <div class="grid3"><span>mm</span><input class="tf" type="number" id="tSizeX" step="1" min="0"><input class="tf" type="number" id="tSizeY" step="1" min="0"><input class="tf" type="number" id="tSizeZ" step="1" min="0"></div>
+        <div class="grid3"><span>%</span><input class="tf" type="number" id="tPctX" step="5" min="0.1"><input class="tf" type="number" id="tPctY" step="5" min="0.1"><input class="tf" type="number" id="tPctZ" step="5" min="0.1"></div>
+        <div class="row" style="margin-top:8px"><button data-pct="50" class="needsel">50%</button><button data-pct="90" class="needsel">90%</button><button data-pct="110" class="needsel">110%</button><button data-pct="200" class="needsel">200%</button></div>
+        <div class="row"><button id="tReset" class="needsel">Reset 100%</button><button id="tFit" class="needsel">Passend op bed</button></div>
+        <div class="row"><button id="tInch" class="needsel" title="Model is in inches getekend">Inch → mm (×25,4)</button></div>
+        <p class="hint">100% is de grootte bij het openen. Typ een maat of percentage en druk op Enter. Met het slot open schaal je één as los.</p>
+      </div>
+      <div class="group">
+        <h3>Snel</h3>
+        <div class="row"><button id="tDrop" class="needsel" title="Sneltoets B">Op bed leggen</button><button id="tCenter" class="needsel">Centreren</button></div>
+        <div class="row"><button id="tFace" class="needsel primary">Kies vlak dat op bed moet</button></div>
+        <div class="row"><button data-rot90="x" class="needsel">↻ 90° X</button><button data-rot90="y" class="needsel">↻ 90° Y</button><button data-rot90="z" class="needsel">↻ 90° Z</button></div>
+        <div class="row"><button data-mirror="x" class="needsel">Spiegel X</button><button data-mirror="y" class="needsel">Spiegel Y</button><button data-mirror="z" class="needsel">Spiegel Z</button></div>
+        <div class="row"><button id="tBake" class="needsel">Transformatie toepassen op mesh</button></div>
+      </div>
+    </section>
+
+    <!-- ANALYSE -->
+    <section class="tool" data-tool="analyze">
+      <h2>Analyse</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <div class="row"><button id="anaRun" class="primary needsel">Model analyseren</button></div>
+        <label style="margin-top:8px"><input type="checkbox" id="anaShow" checked> Probleemranden tonen</label>
+        <div id="anaOut"></div>
+      </div>
+    </section>
+
+    <!-- REPAREREN -->
+    <section class="tool" data-tool="repair">
+      <h2>Repareren</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <div class="row"><button id="repAuto" class="primary needsel">Automatisch repareren</button></div>
+        <p class="hint">Voegt losse punten samen, verwijdert kapotte en dubbele driehoeken, zet normalen goed en dicht gaten.</p>
+        <label style="margin-top:8px"><input type="checkbox" id="repShells"> Ook kleine losse deeltjes verwijderen</label>
+      </div>
+      <div class="group">
+        <h3>Massief maken (Make Solid)</h3>
+        <div class="kv"><span>Detail</span><input type="number" id="solRes" value="160" step="16" min="32" max="400"></div>
+        <div class="kv"><span>Dikker maken (mm)</span><input type="number" id="solOff" value="0" step="0.1"></div>
+        <div class="kv"><span>Gladheid</span><input type="number" id="solSmooth" value="2" step="1" min="0" max="10"></div>
+        <div class="row"><button id="solRun" class="primary needsel">Massief maken</button></div>
+        <p class="hint">Bouwt het model opnieuw op als één dicht, waterdicht volume. Lost ook zware fouten op: gaten, overlappende delen en losse binnenwanden. Hoger detail is scherper, maar trager en met meer driehoeken.</p>
+      </div>
+      <div class="group">
+        <h3>Losse stappen</h3>
+        <div class="row"><button id="repWeld" class="needsel" title="Punten samenvoegen">Punten lassen</button><button id="repHoles" class="needsel">Gaten dichten</button></div>
+        <div class="row"><button id="repNormals" class="needsel" title="Normalen herstellen">Normalen fix</button><button id="repFlip" class="needsel" title="Alle normalen omdraaien">Omdraaien</button></div>
+        <div class="row"><button id="repSmall" class="needsel">Kleine delen weg</button><button id="repSmooth" class="needsel">Alles glad maken</button></div>
+        <div class="row"><button id="repSubdiv" class="needsel">Verfijnen (×4 driehoeken)</button></div>
+      </div>
+      <div class="group">
+        <h3>Instellingen</h3>
+        <div class="kv"><span>Samenvoegafstand (mm)</span><input type="number" id="repTol" value="0.001" step="0.001" min="0"></div>
+        <div class="kv"><span>Klein deel kleiner dan (%)</span><input type="number" id="repShellPct" value="1" step="0.5" min="0"></div>
+      </div>
+    </section>
+
+    <!-- KNIPPEN -->
+    <section class="tool" data-tool="cut">
+      <h2>Vlak knippen</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <h3>Richting van het vlak</h3>
+        <div class="row"><button data-cutaxis="x">X</button><button data-cutaxis="y">Y</button><button data-cutaxis="z">Z</button></div>
+        <h3 style="margin-top:12px">Kantelen (°)</h3>
+        <div class="kv"><span id="cutTiltALabel">Om X</span><input type="number" id="cutTiltA" value="0" step="1" min="-89" max="89"></div>
+        <input type="range" id="cutTiltASl" min="-89" max="89" step="0.5" value="0">
+        <div class="kv" style="margin-top:8px"><span id="cutTiltBLabel">Om Y</span><input type="number" id="cutTiltB" value="0" step="1" min="-89" max="89"></div>
+        <input type="range" id="cutTiltBSl" min="-89" max="89" step="0.5" value="0">
+        <div class="row" style="margin-top:8px"><button id="cutTiltReset">Kanteling op 0</button></div>
+        <label style="margin-top:6px"><input type="checkbox" id="cutFree"> Ook vrij draaien met de draaigreep</label>
+      </div>
+      <div class="group">
+        <h3>Positie</h3>
+        <input type="range" id="cutSlider">
+        <div class="kv" style="margin-top:8px"><span>Afstand langs normaal (mm)</span><input type="number" id="cutValue" step="0.5"></div>
+      </div>
+      <div class="group">
+        <h3>Wat bewaren</h3>
+        <div class="radios">
+          <label><input type="radio" name="cutKeep" value="below" checked> Kant tegen de oranje pijl in</label>
+          <label><input type="radio" name="cutKeep" value="above"> Kant waar de oranje pijl naartoe wijst</label>
+          <label><input type="radio" name="cutKeep" value="both"> Beide, als twee losse delen</label>
+        </div>
+        <label style="margin-top:10px"><input type="checkbox" id="cutFlat"> Daarna snijvlak op het bed leggen (draait het deel)</label>
+        <div class="row" style="margin-top:10px"><button id="cutRun" class="primary needsel">Knippen</button></div>
+        <p class="hint">Het deel dat weggaat zie je als oranje schim. Het snijvlak wordt automatisch dichtgemaakt, zodat het deel printbaar blijft.</p>
+      </div>
+    </section>
+
+    <!-- BOOLEANS -->
+    <section class="tool" data-tool="boolean">
+      <h2>Booleans</h2>
+      <p class="sub">Combineer twee objecten. A is het geselecteerde object.</p>
+      <div class="group">
+        <div class="kv"><span>A</span><b id="boolA"></b></div>
+        <div class="kv"><span>B</span><select id="boolB" style="width:170px"></select></div>
+        <label><input type="checkbox" id="boolKeep"> B bewaren (verborgen)</label>
+      </div>
+      <div class="group">
+        <div class="row"><button id="boolUnion" class="needsel">Samenvoegen&nbsp;A ∪ B</button></div>
+        <div class="row"><button id="boolSub" class="needsel primary">Aftrekken&nbsp;A − B</button></div>
+        <div class="row"><button id="boolInt" class="needsel">Doorsnede&nbsp;A ∩ B</button></div>
+        <p class="hint">Werkt het best met waterdichte modellen. Repareer ze zo nodig eerst.</p>
+      </div>
+    </section>
+
+    <!-- HOL MAKEN -->
+    <section class="tool" data-tool="hollow">
+      <h2>Hol maken</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <div class="kv"><span>Wanddikte (mm)</span><input type="number" id="holThick" value="2" step="0.2" min="0.1"></div>
+        <div class="kv"><span>Gladheid binnenwand</span><input type="number" id="holSmooth" value="4" step="1" min="0" max="30"></div>
+        <label><input type="checkbox" id="holDrain"> Afvoergat in de bodem (voor hars)</label>
+        <div class="kv" style="margin-top:8px"><span>Diameter gat (mm)</span><input type="number" id="holDrainD" value="3" step="0.5" min="0.5"></div>
+        <div class="row" style="margin-top:6px"><button id="holRun" class="primary needsel">Hol maken</button></div>
+        <p class="hint">Maakt een binnenwand op vaste afstand. Bij hele dunne of scherpe delen kan de binnenwand door de buitenwand heen gaan. Kies dan een kleinere wanddikte of meer gladheid.</p>
+      </div>
+    </section>
+
+    <!-- TEKST -->
+    <section class="tool" data-tool="text">
+      <h2>Tekst en nummers</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <div class="kv"><span>Tekst</span><input type="text" id="txtValue" placeholder="bijv. P10295102" style="width:160px"></div>
+        <div class="kv"><span>Letterhoogte (mm)</span><input type="number" id="txtSize" value="10" step="1" min="1"></div>
+        <div class="kv"><span>Diepte / hoogte (mm)</span><input type="number" id="txtDepth" value="1.5" step="0.1" min="0.1"></div>
+        <div class="kv"><span>Draaien (°)</span><input type="number" id="txtRot" value="0" step="15"></div>
+        <div class="radios" style="margin-top:6px">
+          <label><input type="radio" name="txtMode" value="engrave" checked> Verdiept (erin gegraveerd)</label>
+          <label><input type="radio" name="txtMode" value="emboss"> Verhoogd (eruit stekend)</label>
+        </div>
+        <label style="margin-top:10px"><input type="checkbox" id="txtWrap" checked> Met het oppervlak mee buigen</label>
+        <label style="margin-top:7px"><input type="checkbox" id="txtMirror"> Spiegelen (leesbaar van binnenuit)</label>
+      </div>
+      <div class="group">
+        <div class="row"><button id="txtPlace" class="needsel">1. Klik plek op het model</button></div>
+        <div class="row"><button id="txtApply" class="primary needsel" disabled>2. Tekst toepassen</button></div>
+        <p class="hint">Na het klikken zie je een oranje voorbeeld. Pas tekst, grootte of draaiing aan en het voorbeeld schuift mee. Klik opnieuw om te verplaatsen. Uit = plat op het vlak, handig voor een vlakke onderkant.</p>
+      </div>
+    </section>
+
+    <!-- SCULPTEN -->
+    <section class="tool" data-tool="sculpt">
+      <h2>Sculpten</h2>
+      <p class="sub selbox">Object: <b class="selname"></b></p>
+      <div class="group">
+        <h3>Penseel</h3>
+        <div class="brushes">
+          <button data-brush="draw" class="active">Opbouwen</button>
+          <button data-brush="dent">Indeuken</button>
+          <button data-brush="inflate">Opblazen</button>
+          <button data-brush="smooth">Glad maken</button>
+          <button data-brush="flatten">Platmaken</button>
+        </div>
+      </div>
+      <div class="group">
+        <div class="kv"><span>Grootte</span><b id="scRadiusV">5,0 mm</b></div>
+        <input type="range" id="scRadius" min="0.5" max="60" step="0.1" value="5">
+        <div class="kv" style="margin-top:10px"><span>Kracht</span><b id="scStrengthV">40%</b></div>
+        <input type="range" id="scStrength" min="0.02" max="1" step="0.01" value="0.4">
+      </div>
+      <div class="group">
+        <div class="row"><button id="scSubdiv" class="needsel">Meer detail (verfijnen)</button></div>
+        <p class="hint">Sleep over het model om te sculpten. Houd <kbd>⌥</kbd> ingedrukt om om te keren, <kbd>⇧</kbd> om te draaien. <kbd>[</kbd> en <kbd>]</kbd> veranderen de grootte. Weinig driehoeken? Verfijn eerst.</p>
+      </div>
+    </section>
+
+    <!-- WEERGAVE -->
+    <section class="tool" data-tool="view">
+      <h2>Weergave</h2>
+      <p class="sub">Instellingen voor het scherm en je printer.</p>
+      <div class="group">
+        <label><input type="checkbox" id="vFlat"> Vlakke belichting (facetten)</label>
+        <label style="margin-top:7px"><input type="checkbox" id="vWire"> Draadmodel</label>
+        <label style="margin-top:7px"><input type="checkbox" id="vBed" checked> Printbed tonen</label>
+        <label style="margin-top:7px"><input type="checkbox" id="vDropOpen"> Bij openen op het printbed zetten (verandert de coördinaten)</label>
+      </div>
+      <div class="group">
+        <h3>Printbed (mm)</h3>
+        <div class="kv"><span>Breedte</span><input type="number" id="vBedX" value="220" step="10"></div>
+        <div class="kv"><span>Diepte</span><input type="number" id="vBedY" value="220" step="10"></div>
+      </div>
+      <div class="group">
+        <h3>Thema</h3>
+        <select id="vTheme"><option value="dark">Donker</option><option value="light">Licht</option></select>
+      </div>
+    </section>
+  </aside>
+
+  <main id="viewport">
+    <div id="viewbar">
+      <button id="viewIso">3D</button><button id="viewTop">Boven</button><button id="viewFront">Voor</button><button id="viewSide">Zij</button><button id="viewFit" title="Alles in beeld (F = selectie)">Passend</button>
+    </div>
+    <div id="empty"><div class="card">
+      <svg width="44" height="44" viewBox="0 0 32 32"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13z" fill="#4f8cff"/><path d="M16 2v28M3 9.5l13 7.5 13-7.5" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/></svg>
+      <h1>Welkom bij MeshTool</h1>
+      <p>Sleep een STL-, OBJ- of 3MF-bestand hierheen, of open er een. Alles blijft op je eigen Mac.</p>
+      <button class="primary" id="emptyOpen">Bestand openen</button>
+    </div></div>
+  </main>
+  <footer id="status"></footer>
+</div>
+<div id="toasts"></div>
+<div id="busy"><div class="card"><div class="spin"></div><span id="busyText">Bezig…</span></div></div>
+<div id="help"><div class="card">
+  <h2>Sneltoetsen</h2>
+  <table>
+    <tr><td><kbd>⌘O</kbd></td><td>Bestand openen</td></tr>
+    <tr><td><kbd>⌘S</kbd></td><td>Exporteren als STL</td></tr>
+    <tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Ongedaan maken / opnieuw</td></tr>
+    <tr><td><kbd>⌘D</kbd></td><td>Dupliceren</td></tr>
+    <tr><td><kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd></td><td>Verplaatsen, draaien, schalen</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Op bed leggen</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Selectie in beeld</td></tr>
+    <tr><td><kbd>⌫</kbd></td><td>Verwijderen</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Selectie opheffen</td></tr>
+    <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Penseel kleiner / groter</td></tr>
+    <tr><td>Linkermuisknop slepen</td><td>Draaien rond het model</td></tr>
+    <tr><td>Rechtermuisknop slepen</td><td>Schuiven</td></tr>
+    <tr><td>Scrollen / knijpen</td><td>Zoomen</td></tr>
+  </table>
+  <div class="row" style="margin-top:14px"><button class="close primary">Sluiten</button></div>
+</div></div>
+<!--APP-->
+</body>
+</html>
